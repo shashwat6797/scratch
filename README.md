@@ -1,34 +1,73 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Scratch Pad
 
-## About Laravel
+A full-stack code snippets application built with [Laravel for Go](https://laravel.com/go/docs), Inertia.js, Vue 3, TypeScript, and Tailwind CSS.
 
-Laravel for Go is a full-stack web framework built for ambitious applications. We believe building software should be a productive, rewarding experience from day one. Laravel gives you everything you need out of the box by handling the foundational pieces of modern web development, such as:
+## Tech Stack
 
-- [Simple, fast routing engine](https://laravel.com/go/docs/routing).
-- Expressive [request validation](https://laravel.com/go/docs/validation).
-- Multiple back-ends for [session](https://laravel.com/go/docs/session) and [cache](https://laravel.com/go/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/go/docs/models).
-- Database agnostic [schema migrations](https://laravel.com/go/docs/migrations).
-- [Robust background job processing](https://laravel.com/go/docs/queues).
-- [Concurrent task management](https://laravel.com/go/docs/tasks).
-- [Durable, fault-tolerant workflows](https://laravel.com/go/docs/workflows).
-- [Real-time event broadcasting](https://laravel.com/go/docs/broadcasting).
-- Modern full-stack frontend integration with [Inertia](https://laravel.com/go/docs/inertia).
+- **Backend:** Go (`go.laravel.com`), PostgreSQL
+- **Frontend:** Vue 3, Inertia.js, TypeScript, Tailwind CSS, Vite
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Prerequisites
 
-## Learning Laravel
+- [Go](https://go.dev/) (1.27+)
+- [Node.js](https://nodejs.org/) (22.18+ or 24.11+)
+- [Docker](https://www.docker.com/) & Docker Compose
 
-Laravel for Go has extensive and thorough [documentation](https://laravel.com/go/docs), making it a breeze to get started with the framework. If you're new to Laravel for Go, start with the [installation guide](https://laravel.com/go/docs/installation).
+## Setup
 
-## Code of Conduct
+### 1. Clone and configure environment
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```bash
+cp .env.example .env
+```
 
-## Security Vulnerabilities
+### 2. Start PostgreSQL with Docker
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+The included `docker-compose.yml` runs a PostgreSQL 17 instance on port `5433` (user: `laravel`, password: `secret`, database: `laravel`).
+
+```bash
+docker compose up -d
+```
+
+Make sure your `.env` database settings match:
+
+```env
+DB_CONNECTION=pgsql
+DB_HOST=127.0.0.1
+DB_PORT=5433
+DB_DATABASE=laravel
+DB_USERNAME=laravel
+DB_PASSWORD=secret
+```
+
+### 3. Install dependencies and run migrations
+
+```bash
+npm install
+go run . migrate
+```
+
+*(If you have the `laravel` CLI installed, you can run `laravel migrate` instead.)*
+
+### 4. Start the development server
+
+```bash
+npm run dev
+```
+
+This starts the Go server (with Air hot-reload), the queue worker, and the Vite dev server concurrently.
+
+## Useful Commands
+
+| Command | Description |
+| --- | --- |
+| `go test ./...` | Run backend tests |
+| `go vet ./...` | Vet Go code |
+| `npm run types:check` | Typecheck frontend TypeScript |
+| `npm run check` | Lint and format check |
+| `npm run build` | Build frontend assets for production |
+| `docker compose down` | Stop the PostgreSQL container |
 
 ## License
 
-Laravel for Go is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Open-sourced software licensed under the [MIT license](LICENSE.md).
