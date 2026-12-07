@@ -12,3 +12,35 @@
         'Segoe UI Symbol', 'Noto Color Emoji';
     --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
 }
+
+/* Sleek modern scrollbar */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: #414868 transparent;
+}
+
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background-color: #414868;
+    border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background-color: #565f89;
+}
+
+::-webkit-scrollbar-thumb:active {
+    background-color: #7aa2f7;
+}
+
+::-webkit-scrollbar-corner {
+    background: transparent;
+}

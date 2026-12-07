@@ -20,7 +20,7 @@ function submit() {
     <Head title="Sign In — Scratch" />
 
     <div class="flex min-h-screen items-center justify-center bg-[#1a1b26] px-4 text-[#c0caf5]">
-        <div class="w-full max-w-md border border-[#414868] bg-[#16161e] p-8 shadow-2xl">
+        <div class="w-full max-w-md border border-[#414868] bg-[#16161e] p-5 shadow-2xl sm:p-8">
             <div class="mb-6 border-b border-[#414868] pb-4">
                 <div class="flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-[#7aa2f7]">
                     <img :src="logo" alt="Scratch" class="h-4 w-4 shrink-0" />

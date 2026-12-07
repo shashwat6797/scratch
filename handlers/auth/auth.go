@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"github.com/google/uuid"
 	"go.laravel.com/auth"
 	"go.laravel.com/hash"
 	"go.laravel.com/inertia"
@@ -72,7 +73,13 @@ func Register(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	u, err := uuid.NewV7()
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	user := models.User{
+		UUID:     u.String(),
 		Name:     form.Name,
 		Email:    form.Email,
 		Password: hashed,

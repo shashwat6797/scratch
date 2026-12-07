@@ -83,7 +83,7 @@ function submitAvatar() {
     <Head title="Profile — Scratch" />
 
     <div class="min-h-screen bg-[#1a1b26] text-[#c0caf5]">
-        <header class="border-b border-[#414868] bg-[#16161e] px-6 py-4 shadow-sm">
+        <header class="border-b border-[#414868] bg-[#16161e] px-4 py-3 shadow-sm sm:px-6 sm:py-4">
             <div class="mx-auto flex max-w-3xl items-center justify-between">
                 <Link
                     href="/"

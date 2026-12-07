@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
-import { Check, Copy, Download, Hash, LogOut, Pencil, Plus, Search, Trash2, X } from 'lucide-vue-next';
+import { ArrowLeft, Check, Copy, Download, Hash, Lock, LogOut, Pencil, Plus, Search, Trash2, X } from 'lucide-vue-next';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 
 import logo from '../../../images/logo.svg';
 
 interface Snippet {
-    id: number;
-    user_id: number;
+    id: string;
     title: string;
     content: string;
     tags: string;
+    encrypted: boolean;
     created_at: string;
     updated_at: string;
 }
@@ -38,8 +38,9 @@ const userInitials = computed(() => {
 
 const searchInput = ref<HTMLInputElement | null>(null);
 const search = ref(props.filters.q ?? '');
-const selectedId = ref<number | null>(props.snippets[0]?.id ?? null);
-const copiedId = ref<number | null>(null);
+const selectedId = ref<string | null>(props.snippets[0]?.id ?? null);
+const mobileView = ref<'list' | 'detail'>('list');
+const copiedId = ref<string | null>(null);
 const modalOpen = ref(false);
 const editingSnippet = ref<Snippet | null>(null);
 const deleteTarget = ref<Snippet | null>(null);
@@ -85,7 +86,33 @@ const form = useForm({
     title: '',
     content: '',
     tags: '',
+    encrypted: false,
+    password: '',
 });
+
+const encryptConfirmOpen = ref(false);
+const encryptTargetState = ref(false);
+const decryptPasswordInput = ref('');
+
+function requestEncryptToggle() {
+    encryptTargetState.value = !form.encrypted;
+    decryptPasswordInput.value = '';
+    encryptConfirmOpen.value = true;
+}
+
+function confirmEncryptToggle() {
+    if (!encryptTargetState.value && !decryptPasswordInput.value) {
+        return;
+    }
+    form.encrypted = encryptTargetState.value;
+    if (!encryptTargetState.value) {
+        form.password = decryptPasswordInput.value;
+    } else {
+        form.password = '';
+    }
+    encryptConfirmOpen.value = false;
+    decryptPasswordInput.value = '';
+}
 
 const tagInput = ref('');
 const tagChips = ref<string[]>([]);
@@ -158,6 +185,8 @@ function openEditModal(snippet: Snippet) {
     form.title = snippet.title;
     form.content = snippet.content;
     form.tags = snippet.tags;
+    form.encrypted = snippet.encrypted;
+    form.password = '';
     tagChips.value = parseTags(snippet.tags);
     tagInput.value = '';
     form.clearErrors();
@@ -337,10 +366,12 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown));
 <template>
     <Head title="Scratch" />
 
-    <div class="flex h-screen flex-col overflow-hidden bg-[#1a1b26] text-[#c0caf5]">
+    <div class="flex h-dvh flex-col overflow-hidden bg-[#1a1b26] text-[#c0caf5]">
         <!-- Top Bar -->
-        <header class="flex shrink-0 items-center gap-3.5 border-b border-[#414868] bg-[#16161e] px-6 py-4 shadow-sm">
-            <img :src="logo" alt="Scratch" title="Scratch" class="h-11 w-11 shrink-0" />
+        <header
+            class="flex shrink-0 items-center gap-2 border-b border-[#414868] bg-[#16161e] px-3 py-3 shadow-sm sm:gap-3.5 sm:px-6 sm:py-4"
+        >
+            <img :src="logo" alt="Scratch" title="Scratch" class="h-8 w-8 shrink-0 sm:h-11 sm:w-11" />
 
             <!-- Search Input -->
             <div class="relative flex-1">
@@ -384,7 +415,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown));
                 <span class="hidden sm:inline">Export</span>
             </button>
 
-            <div class="hidden items-center gap-2.5 border-l border-[#414868] pl-3 md:flex">
+            <div class="flex shrink-0 items-center gap-1.5 border-l border-[#414868] pl-2 sm:gap-2.5 sm:pl-3">
                 <Link
                     v-if="user"
                     href="/profile"
@@ -396,11 +427,12 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown));
                 </Link>
                 <button
                     type="button"
-                    class="inline-flex items-center justify-center gap-1.5 rounded-md border border-[#414868] border-b-2 bg-[#1a1b26] px-2.5 py-1.5 font-mono text-xs leading-none text-[#a9b1d6] shadow-sm transition-colors hover:border-[#f7768e] hover:text-[#f7768e] active:translate-y-px active:border-b"
+                    title="Logout"
+                    class="inline-flex items-center justify-center gap-1.5 rounded-md border border-[#414868] border-b-2 bg-[#1a1b26] px-2 py-2 font-mono text-xs leading-none text-[#a9b1d6] shadow-sm transition-colors hover:border-[#f7768e] hover:text-[#f7768e] active:translate-y-px active:border-b sm:px-2.5 sm:py-1.5"
                     @click="logout"
                 >
                     <LogOut class="h-3.5 w-3.5" />
-                    <span>Logout</span>
+                    <span class="hidden md:inline">Logout</span>
                 </button>
             </div>
         </header>
@@ -409,7 +441,8 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown));
         <div class="flex min-h-0 flex-1 flex-col md:flex-row">
             <!-- Left Master Index -->
             <aside
-                class="max-h-64 w-full shrink-0 overflow-y-auto border-b border-[#414868] bg-[#16161e] md:max-h-none md:w-80 md:border-b-0 md:border-r lg:w-96"
+                class="w-full shrink-0 overflow-y-auto bg-[#16161e] md:w-80 md:border-r md:border-[#414868] lg:w-96"
+                :class="mobileView === 'list' ? 'flex-1 md:flex-none' : 'hidden md:block'"
             >
                 <div
                     class="flex items-center justify-between border-b border-[#414868] bg-[#1a1b26]/40 px-3.5 py-2 font-mono text-[10px] uppercase tracking-widest text-[#565f89]"
@@ -433,7 +466,10 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown));
                                 ? 'border-[#7aa2f7]/60 bg-[#1a1b26] text-[#c0caf5] shadow-sm'
                                 : 'border-transparent text-[#a9b1d6] hover:border-[#414868]/60 hover:bg-[#1a1b26]/50'
                         "
-                        @click="selectedId = snippet.id"
+                        @click="
+                            selectedId = snippet.id;
+                            mobileView = 'detail';
+                        "
                     >
                         <div class="mt-0.5 flex shrink-0 items-center gap-1.5">
                             <span
@@ -463,7 +499,10 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown));
             </aside>
 
             <!-- Right Detail Buffer -->
-            <main class="flex min-h-0 flex-1 flex-col bg-[#1a1b26]">
+            <main
+                class="min-h-0 min-w-0 flex-1 flex-col bg-[#1a1b26]"
+                :class="mobileView === 'detail' ? 'flex' : 'hidden md:flex'"
+            >
                 <div v-if="!selectedSnippet" class="flex flex-1 flex-col items-center justify-center p-8 text-center">
                     <p class="font-mono text-xs uppercase tracking-widest text-[#a9b1d6]">
                         {{ search ? `NO MATCHING RECORDS FOR "${search}"` : 'BUFFER EMPTY' }}
@@ -487,23 +526,33 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown));
                 <template v-else>
                     <!-- Detail Header -->
                     <div
-                        class="flex flex-wrap items-center justify-between gap-3 border-b border-[#414868] bg-[#16161e]/60 px-6 py-4"
+                        class="flex flex-col items-stretch gap-3 border-b border-[#414868] bg-[#16161e]/60 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4"
                     >
-                        <div class="min-w-0 flex-1">
-                            <h1 class="truncate font-mono text-base font-semibold text-[#c0caf5]">
-                                {{ selectedSnippet.title }}
-                            </h1>
-                            <div v-if="parseTags(selectedSnippet.tags).length" class="mt-2 flex flex-wrap gap-1.5">
-                                <button
-                                    v-for="tag in parseTags(selectedSnippet.tags)"
-                                    :key="tag"
-                                    type="button"
-                                    class="inline-flex items-center justify-center gap-1 rounded border border-[#414868] border-b-2 bg-[#16161e] px-2 py-1 font-mono text-[10px] leading-none uppercase tracking-wider text-[#7dcfff] shadow-sm transition-colors hover:border-[#7dcfff] active:translate-y-px active:border-b"
-                                    @click="search = tag"
-                                >
-                                    <Hash class="h-2.5 w-2.5" />
-                                    <span>{{ tag }}</span>
-                                </button>
+                        <div class="flex min-w-0 flex-1 items-start gap-2.5">
+                            <button
+                                type="button"
+                                title="Back to list"
+                                class="mt-0.5 inline-flex shrink-0 items-center justify-center rounded-md border border-[#414868] border-b-2 bg-[#1a1b26] p-1.5 text-[#a9b1d6] shadow-sm transition-colors hover:border-[#7aa2f7] hover:text-[#7aa2f7] active:translate-y-px active:border-b md:hidden"
+                                @click="mobileView = 'list'"
+                            >
+                                <ArrowLeft class="h-3.5 w-3.5" />
+                            </button>
+                            <div class="min-w-0 flex-1">
+                                <h1 class="truncate font-mono text-base font-semibold text-[#c0caf5]">
+                                    {{ selectedSnippet.title }}
+                                </h1>
+                                <div v-if="parseTags(selectedSnippet.tags).length" class="mt-2 flex flex-wrap gap-1.5">
+                                    <button
+                                        v-for="tag in parseTags(selectedSnippet.tags)"
+                                        :key="tag"
+                                        type="button"
+                                        class="inline-flex items-center justify-center gap-1 rounded border border-[#414868] border-b-2 bg-[#16161e] px-2 py-1 font-mono text-[10px] leading-none uppercase tracking-wider text-[#7dcfff] shadow-sm transition-colors hover:border-[#7dcfff] active:translate-y-px active:border-b"
+                                        @click="search = tag"
+                                    >
+                                        <Hash class="h-2.5 w-2.5" />
+                                        <span>{{ tag }}</span>
+                                    </button>
+                                </div>
                             </div>
                         </div>
 
@@ -543,14 +592,71 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown));
                     </div>
 
                     <!-- Payload Output -->
-                    <div class="min-h-0 flex-1 overflow-auto p-6">
+                    <div class="min-h-0 flex-1 overflow-auto p-4 sm:p-6">
                         <div class="mb-2 font-mono text-[10px] uppercase tracking-widest text-[#565f89]">PAYLOAD</div>
                         <pre
-                            class="rounded-md border border-[#414868] bg-[#16161e] p-5 font-mono text-xs leading-relaxed text-[#c0caf5] shadow-md"
+                            class="overflow-x-auto rounded-md border border-[#414868] bg-[#16161e] p-3.5 font-mono text-xs leading-relaxed text-[#c0caf5] shadow-md sm:p-5"
                         ><code>{{ selectedSnippet.content }}</code></pre>
                     </div>
                 </template>
             </main>
+        </div>
+
+        <!-- Encrypt / Decrypt Confirmation Modal -->
+        <div
+            v-if="encryptConfirmOpen"
+            class="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4"
+            @click.self="encryptConfirmOpen = false"
+        >
+            <div class="w-full max-w-md rounded-md border border-[#bb9af7] bg-[#16161e] p-5 shadow-2xl">
+                <div class="mb-3 flex items-center gap-2 border-b border-[#414868] pb-2.5">
+                    <Lock class="h-4 w-4 text-[#bb9af7]" />
+                    <h3 class="font-mono text-xs font-semibold uppercase tracking-widest text-[#c0caf5]">
+                        {{ encryptTargetState ? 'Enable Encryption' : 'Disable Encryption' }}
+                    </h3>
+                </div>
+                <p class="font-mono text-xs leading-relaxed text-[#a9b1d6]">
+                    {{
+                        encryptTargetState
+                            ? 'This snippet payload will be encrypted at rest and indexed with blind tokens for search.'
+                            : 'Enter your account password to disable encryption and store this snippet in plaintext.'
+                    }}
+                </p>
+                <div v-if="!encryptTargetState" class="mt-4">
+                    <label
+                        for="decrypt-password"
+                        class="mb-1.5 block font-mono text-[10px] font-semibold uppercase tracking-widest text-[#bb9af7]"
+                    >
+                        Account Password
+                    </label>
+                    <input
+                        id="decrypt-password"
+                        v-model="decryptPasswordInput"
+                        type="password"
+                        autocomplete="current-password"
+                        placeholder="••••••••"
+                        class="w-full rounded-md border border-[#414868] bg-[#1a1b26] px-3 py-2 font-mono text-sm text-[#c0caf5] placeholder-[#565f89] focus:border-[#bb9af7] focus:outline-none"
+                        @keydown.enter.prevent="confirmEncryptToggle"
+                    />
+                </div>
+                <div class="mt-5 flex items-center justify-end gap-3">
+                    <button
+                        type="button"
+                        class="rounded-md border border-[#414868] border-b-2 bg-[#1a1b26] px-3.5 py-1.5 font-mono text-xs uppercase tracking-wider text-[#a9b1d6] hover:border-[#9aa5ce]"
+                        @click="encryptConfirmOpen = false"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        type="button"
+                        :disabled="!encryptTargetState && !decryptPasswordInput"
+                        class="rounded-md border border-[#bb9af7] border-b-2 bg-[#bb9af7] px-3.5 py-1.5 font-mono text-xs font-bold uppercase tracking-wider text-[#1a1b26] hover:opacity-90 disabled:opacity-50"
+                        @click="confirmEncryptToggle"
+                    >
+                        Confirm
+                    </button>
+                </div>
+            </div>
         </div>
 
         <!-- Create / Edit Modal -->
@@ -567,7 +673,9 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown));
                 class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
                 @click.self="closeModal"
             >
-                <div class="w-full max-w-3xl rounded-md border border-[#7aa2f7] bg-[#16161e] p-6 shadow-2xl">
+                <div
+                    class="max-h-[90dvh] w-full max-w-3xl overflow-y-auto rounded-md border border-[#7aa2f7] bg-[#16161e] p-4 shadow-2xl sm:p-6"
+                >
                     <div class="mb-4 flex items-center justify-between border-b border-[#414868] pb-3">
                         <div class="flex items-center gap-2">
                             <span class="inline-block h-2 w-2 rounded-xs bg-[#ff9e64]" />
@@ -731,21 +839,37 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown));
                             </p>
                         </div>
 
-                        <div class="flex items-center justify-end gap-3 border-t border-[#414868] pt-4">
+                        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-[#414868] pt-4">
                             <button
                                 type="button"
-                                class="inline-flex items-center justify-center rounded-md border border-[#414868] border-b-2 bg-[#1a1b26] px-4 py-2 font-mono text-xs leading-none uppercase tracking-wider text-[#a9b1d6] shadow-sm hover:border-[#9aa5ce] active:translate-y-px active:border-b"
-                                @click="closeModal"
+                                class="inline-flex items-center gap-2 rounded-md border px-3 py-1.5 font-mono text-xs transition-colors"
+                                :class="
+                                    form.encrypted
+                                        ? 'border-[#bb9af7] bg-[#bb9af7]/15 text-[#bb9af7]'
+                                        : 'border-[#414868] bg-[#1a1b26] text-[#a9b1d6] hover:border-[#7aa2f7]'
+                                "
+                                @click="requestEncryptToggle"
                             >
-                                Cancel
+                                <Lock class="h-3.5 w-3.5" />
+                                <span>Encrypt: {{ form.encrypted ? 'ON' : 'OFF' }}</span>
                             </button>
-                            <button
-                                type="submit"
-                                :disabled="form.processing"
-                                class="inline-flex items-center justify-center rounded-md border border-[#7aa2f7] border-b-2 border-b-[#565f89] bg-[#7aa2f7] px-4 py-2 font-mono text-xs font-bold leading-none uppercase tracking-widest text-[#1a1b26] shadow-sm transition-all hover:border-[#7dcfff] hover:bg-[#7dcfff] active:translate-y-px active:border-b disabled:opacity-50"
-                            >
-                                {{ form.processing ? 'Saving...' : editingSnippet ? 'Update' : 'Save' }}
-                            </button>
+
+                            <div class="flex items-center gap-3">
+                                <button
+                                    type="button"
+                                    class="inline-flex items-center justify-center rounded-md border border-[#414868] border-b-2 bg-[#1a1b26] px-4 py-2 font-mono text-xs leading-none uppercase tracking-wider text-[#a9b1d6] shadow-sm hover:border-[#9aa5ce] active:translate-y-px active:border-b"
+                                    @click="closeModal"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    type="submit"
+                                    :disabled="form.processing"
+                                    class="inline-flex items-center justify-center rounded-md border border-[#7aa2f7] border-b-2 border-b-[#565f89] bg-[#7aa2f7] px-4 py-2 font-mono text-xs font-bold leading-none uppercase tracking-widest text-[#1a1b26] shadow-sm transition-all hover:border-[#7dcfff] hover:bg-[#7dcfff] active:translate-y-px active:border-b disabled:opacity-50"
+                                >
+                                    {{ form.processing ? 'Saving...' : editingSnippet ? 'Update' : 'Save' }}
+                                </button>
+                            </div>
                         </div>
                     </form>
                 </div>
