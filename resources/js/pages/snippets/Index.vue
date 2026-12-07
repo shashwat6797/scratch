@@ -1,6 +1,21 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
-import { ArrowLeft, Check, Copy, Download, Hash, Lock, LogOut, Pencil, Plus, Search, Trash2, X } from 'lucide-vue-next';
+import {
+    ArrowLeft,
+    Check,
+    Copy,
+    Download,
+    Hash,
+    Lock,
+    LogOut,
+    Menu,
+    Pencil,
+    Plus,
+    Search,
+    Trash2,
+    User,
+    X,
+} from 'lucide-vue-next';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 
 import logo from '../../../images/logo.svg';
@@ -45,6 +60,7 @@ const modalOpen = ref(false);
 const editingSnippet = ref<Snippet | null>(null);
 const deleteTarget = ref<Snippet | null>(null);
 const exportModalOpen = ref(false);
+const mobileMenuOpen = ref(false);
 const exportMode = ref<'all' | 'tags'>('all');
 const exportSelectedTags = ref<string[]>([]);
 const exportFormat = ref<'json' | 'md'>('json');
@@ -369,9 +385,9 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown));
     <div class="flex h-dvh flex-col overflow-hidden bg-[#1a1b26] text-[#c0caf5]">
         <!-- Top Bar -->
         <header
-            class="flex shrink-0 items-center gap-2 border-b border-[#414868] bg-[#16161e] px-3 py-3 shadow-sm sm:gap-3.5 sm:px-6 sm:py-4"
+            class="relative flex shrink-0 items-center gap-2 border-b border-[#414868] bg-[#16161e] px-3 py-3 shadow-sm sm:gap-3.5 sm:px-6 sm:py-4"
         >
-            <img :src="logo" alt="Scratch" title="Scratch" class="h-8 w-8 shrink-0 sm:h-11 sm:w-11" />
+            <img :src="logo" alt="Scratch" title="Scratch" class="hidden h-11 w-11 shrink-0 md:block" />
 
             <!-- Search Input -->
             <div class="relative flex-1">
@@ -396,10 +412,21 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown));
                 </button>
             </div>
 
+            <!-- Mobile Hamburger Button -->
+            <button
+                type="button"
+                aria-label="Menu"
+                class="inline-flex shrink-0 items-center justify-center rounded-md border border-[#414868] border-b-2 bg-[#1a1b26] p-2 text-[#c0caf5] shadow-sm transition-colors hover:border-[#7aa2f7] hover:text-[#7aa2f7] active:translate-y-px active:border-b md:hidden"
+                @click="mobileMenuOpen = !mobileMenuOpen"
+            >
+                <X v-if="mobileMenuOpen" class="h-4 w-4" />
+                <Menu v-else class="h-4 w-4" />
+            </button>
+
             <!-- Tactile Keycap New Button -->
             <button
                 type="button"
-                class="inline-flex shrink-0 items-center justify-center gap-2 rounded-md border border-[#7aa2f7] border-b-2 border-b-[#565f89] bg-[#7aa2f7] px-3.5 py-2 font-mono text-xs font-bold leading-none uppercase tracking-wider text-[#1a1b26] shadow-sm transition-all hover:border-[#7dcfff] hover:bg-[#7dcfff] active:translate-y-px active:border-b"
+                class="hidden shrink-0 items-center justify-center gap-2 rounded-md border border-[#7aa2f7] border-b-2 border-b-[#565f89] bg-[#7aa2f7] px-3.5 py-2 font-mono text-xs font-bold leading-none uppercase tracking-wider text-[#1a1b26] shadow-sm transition-all hover:border-[#7dcfff] hover:bg-[#7dcfff] active:translate-y-px active:border-b md:inline-flex"
                 @click="openCreateModal"
             >
                 <Plus class="h-3.5 w-3.5 shrink-0 stroke-[2.5]" />
@@ -408,14 +435,14 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown));
 
             <button
                 type="button"
-                class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md border border-[#414868] border-b-2 bg-[#1a1b26] px-3 py-2 font-mono text-xs leading-none text-[#a9b1d6] shadow-sm transition-colors hover:border-[#7dcfff] hover:text-[#7dcfff] active:translate-y-px active:border-b"
+                class="hidden shrink-0 items-center justify-center gap-1.5 rounded-md border border-[#414868] border-b-2 bg-[#1a1b26] px-3 py-2 font-mono text-xs leading-none text-[#a9b1d6] shadow-sm transition-colors hover:border-[#7dcfff] hover:text-[#7dcfff] active:translate-y-px active:border-b md:inline-flex"
                 @click="exportModalOpen = true"
             >
                 <Download class="h-3.5 w-3.5" />
-                <span class="hidden sm:inline">Export</span>
+                <span>Export</span>
             </button>
 
-            <div class="flex shrink-0 items-center gap-1.5 border-l border-[#414868] pl-2 sm:gap-2.5 sm:pl-3">
+            <div class="hidden shrink-0 items-center gap-2.5 border-l border-[#414868] pl-3 md:flex">
                 <Link
                     v-if="user"
                     href="/profile"
@@ -434,6 +461,45 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown));
                     <LogOut class="h-3.5 w-3.5" />
                     <span class="hidden md:inline">Logout</span>
                 </button>
+            </div>
+
+            <!-- Mobile Dropdown Menu -->
+            <div
+                v-if="mobileMenuOpen"
+                class="absolute inset-x-0 top-full z-40 border-b border-[#414868] bg-[#16161e] p-3 shadow-xl md:hidden"
+            >
+                <div class="flex flex-col gap-2">
+                    <button
+                        type="button"
+                        class="flex w-full items-center gap-2.5 rounded-md border border-[#7aa2f7] border-b-2 border-b-[#565f89] bg-[#7aa2f7] px-3 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-[#1a1b26] active:translate-y-px active:border-b"
+                        @click="
+                            mobileMenuOpen = false;
+                            openCreateModal();
+                        "
+                    >
+                        <Plus class="h-4 w-4 stroke-[2.5]" />
+                        <span>New Snippet</span>
+                    </button>
+                    <Link
+                        href="/profile"
+                        class="flex w-full items-center gap-2.5 rounded-md border border-[#414868] border-b-2 bg-[#1a1b26] px-3 py-2.5 font-mono text-xs uppercase tracking-wider text-[#c0caf5] active:translate-y-px active:border-b"
+                        @click="mobileMenuOpen = false"
+                    >
+                        <User class="h-4 w-4 text-[#7aa2f7]" />
+                        <span>Profile</span>
+                    </Link>
+                    <button
+                        type="button"
+                        class="flex w-full items-center gap-2.5 rounded-md border border-[#414868] border-b-2 bg-[#1a1b26] px-3 py-2.5 font-mono text-xs uppercase tracking-wider text-[#f7768e] active:translate-y-px active:border-b"
+                        @click="
+                            mobileMenuOpen = false;
+                            logout();
+                        "
+                    >
+                        <LogOut class="h-4 w-4" />
+                        <span>Logout</span>
+                    </button>
+                </div>
             </div>
         </header>
 
